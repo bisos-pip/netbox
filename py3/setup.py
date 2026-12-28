@@ -52,7 +52,7 @@ def pkgVersion():
 # b:py3:pypi:setup/requires :extras ; :requirements "requirements.txt" (bring here requirements.txt)
 ####+BEGIN: b:py3:pypi:setup/requires :extras ()
 
-requires = [ 
+requires = [
 "bisos",
 "bisos.b",
 "bisos.banna",
@@ -73,18 +73,18 @@ requires = [
 # b:py3:pypi:setup/scripts :comment
 ####+BEGIN: b:py3:pypi:setup/scripts :comment ""
 
-scripts = [ 
+scripts = [
 'bin/cbmProc-netbox.spcs',
+'bin/netboxAdmin.cs',
 'bin/netbox-assemble.cs',
 'bin/netbox-cbs.pcs',
+'bin/netboxCbs-sbom.pcs',
 'bin/netbox-here-dns.pcs',
 'bin/netbox-rq-sysd.pcs',
 'bin/netbox-sbom.pcs',
 'bin/netbox-sysd.pcs',
-'bin/netbox-wvd.pcs',
-'bin/netboxAdmin.cs',
-'bin/netboxCbs-sbom.pcs',
 'bin/netboxUsage-sbom.pcs',
+'bin/netbox-wvd.pcs',
 'bin/quickNetbox.cs',
 ]
 ####+END:
