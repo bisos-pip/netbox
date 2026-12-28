@@ -94,8 +94,9 @@ SCHEDULED: <2026-12-28 Mon>
 :FOUND: <2026-12-28 Mon>
 :END:
 Install source, venv, usage side, login, integrations, architecture; the release pinned and run in
-scratch. ----- Results: ------ <2026-12-28 Mon> Defaults taken (Mohsen delegated the package; say if any
-is wrong):
+scratch.
+----- Results: ------
+<2026-12-28 Mon> Defaults taken (Mohsen delegated the package; say if any is wrong):
 - *Install source*: PyPI. NetBox 4.7.8 (2026-12-22, latest; 4.8.0 is a beta) is published as a wheel
   (=netbox-4.7.8-py3-none-any.whl=), with a "wheel mode": an instance root =NETBOX_ROOT= (=conf/=,
   =media/=, =scripts/=, =reports/=, =static/=) outside the code, and a =netbox= CLI (=netbox upgrade=,
@@ -130,11 +131,12 @@ SCHEDULED: <2026-12-28 Mon>
 :BASE: this
 :FOUND: <2026-12-28 Mon>
 :END:
-=netbox= 24020, =hereIp= 127.0.22.124; sysAccts =netbox= uid/gid 530 (next single account). -----
-Results: ------ <2026-12-28 Mon> Done: =netbox= 24020, =hereIp= 127.0.22.124 (=netbox.internal=) in
-=tcpPorts.py=; =netbox= uid/gid 530, home =/var/lib/netbox=, in =sysAccts.py=; banna's README (the uid
-list) and AI-DevStatus.org. Checked first: port, uid and gid free. =bannaForEtcHosts= and =bannaPortNuOf
-netbox= show them.
+=netbox= 24020, =hereIp= 127.0.22.124; sysAccts =netbox= uid/gid 530 (next single account).
+----- Results: ------
+<2026-12-28 Mon> Done: =netbox= 24020, =hereIp= 127.0.22.124 (=netbox.internal=) in =tcpPorts.py=;
+=netbox= uid/gid 530, home =/var/lib/netbox=, in =sysAccts.py=; banna's README (the uid list) and
+AI-DevStatus.org. Checked first: port, uid and gid free. =bannaForEtcHosts= and =bannaPortNuOf netbox=
+show them.
 ** DONE [#A] <<2.3>> Scaffold, netboxInfo.py :ai:
 CLOSED: [2026-12-28 Mon 05:45]
 SCHEDULED: <2026-12-28 Mon>
@@ -145,11 +147,12 @@ SCHEDULED: <2026-12-28 Mon>
 :BASE: this
 :FOUND: <2026-12-28 Mon>
 :END:
-=cbmPkgScaffold.sh netbox devpi=; =netboxInfo.py=: the facts, the hashed set, the generators. -----
-Results: ------ <2026-12-28 Mon> Done: =cbmPkgScaffold.sh netbox devpi= (markers, packaging, panel tree);
-its empty top-level =tests/= removed. =py3/bisos/netbox/netboxInfo.py=: the facts (account, venv and its
-96-file hashed set, the build pins, instance root, config and secrets, env files, port, database, Redis,
-login) and the generators (=venvSetupScript=, =dbSetupScript=, =secretsScript=, =configFileContent=,
+=cbmPkgScaffold.sh netbox devpi=; =netboxInfo.py=: the facts, the hashed set, the generators.
+----- Results: ------
+<2026-12-28 Mon> Done: =cbmPkgScaffold.sh netbox devpi= (markers, packaging, panel tree); its empty
+top-level =tests/= removed. =py3/bisos/netbox/netboxInfo.py=: the facts (account, venv and its 96-file
+hashed set, the build pins, instance root, config and secrets, env files, port, database, Redis, login)
+and the generators (=venvSetupScript=, =dbSetupScript=, =secretsScript=, =configFileContent=,
 =instanceRootScript=, =upgradeScript=, =superuserScript=, =envFileContent=, =rqEnvFileContent=) and drift
 helpers. =isolatedVenvSetupScript= is devpi's plus a =pipArgs= argument (=--no-build-isolation=).
 ** DONE [#A] <<2.4>> The sboms, units, dns, vhost, assemble, CBS, pointer :ai:
@@ -165,15 +168,16 @@ SCHEDULED: <2026-12-28 Mon>
 =netbox-sbom.pcs= (apt, account, database, venv, instance root, config, =netbox upgrade=, superuser),
 =netboxUsage-sbom.pcs=, =netboxCbs-sbom.pcs=, =netbox-sysd.pcs= (gunicorn), =netbox-rq-sysd.pcs=,
 =netbox-here-dns.pcs=, =netbox-wvd.pcs= (=/static/= from the instance root), =netbox-assemble.cs=,
-=netbox-cbs.pcs=, =cbmProc-netbox.spcs=. ----- Results: ------ <2026-12-28 Mon> Done: =netbox-sbom.pcs=
-(apt: redis-server, gcc, libpq-dev, python3.13-dev; then netboxAcctSetup, netboxRedisSetup,
-netboxDbSetup, netboxVenvSetup, netboxConfSetup, netboxAppSetup), =netboxUsage-sbom.pcs= (installs
-nothing; names pynetbox 7.9.0), =netboxCbs-sbom.pcs=, =netbox-sysd.pcs= (gunicorn =netbox.wsgi=),
-=netbox-rq-sysd.pcs= (=netbox rqworker high default low=), =netbox-here-dns.pcs=, =netbox-wvd.pcs=
-(=/static/= aliased to the instance root), =netbox-assemble.cs= (takes =--materializer=:
-=cbaMaterializer= in its csuList, =fullUpdate= =:parsOpt "materializer"=), =netbox-cbs.pcs=
-(=materializers={"site": "systemd"}=), =cbmProc-netbox.spcs=. Dblocks regenerated through Blee
-(assemble's csuList, classHead, particulars; setup.py's scripts, version, requires).
+=netbox-cbs.pcs=, =cbmProc-netbox.spcs=.
+----- Results: ------
+<2026-12-28 Mon> Done: =netbox-sbom.pcs= (apt: redis-server, gcc, libpq-dev, python3.13-dev; then
+netboxAcctSetup, netboxRedisSetup, netboxDbSetup, netboxVenvSetup, netboxConfSetup, netboxAppSetup),
+=netboxUsage-sbom.pcs= (installs nothing; names pynetbox 7.9.0), =netboxCbs-sbom.pcs=, =netbox-sysd.pcs=
+(gunicorn =netbox.wsgi=), =netbox-rq-sysd.pcs= (=netbox rqworker high default low=),
+=netbox-here-dns.pcs=, =netbox-wvd.pcs= (=/static/= aliased to the instance root), =netbox-assemble.cs=
+(takes =--materializer=: =cbaMaterializer= in its csuList, =fullUpdate= =:parsOpt "materializer"=),
+=netbox-cbs.pcs= (=materializers={"site": "systemd"}=), =cbmProc-netbox.spcs=. Dblocks regenerated
+through Blee (assemble's csuList, classHead, particulars; setup.py's scripts, version, requires).
 ** DONE [#A] <<2.5>> netboxAdmin.cs, quickNetbox.cs, verify.sh :ai:
 CLOSED: [2026-12-28 Mon 05:45]
 SCHEDULED: <2026-12-28 Mon>
@@ -185,13 +189,14 @@ SCHEDULED: <2026-12-28 Mon>
 :FOUND: <2026-12-28 Mon>
 :END:
 Generated with =tools/makeCs.py=; =driftCheck= of the venv pins, the env file, the units, the config.
------ Results: ------ <2026-12-28 Mon> Done with =tools/makeCs.py= (parts: =netboxAdminParts.py=,
-=quickNetboxParts.py=): =netboxAdmin.cs= (=hostInfo=, =servicesInfo=, =apiInfo=, =driftCheck=,
-=fullUpdate=), =quickNetbox.cs=; =tests/verify.sh= (every menu and admin Cmnd, the vhost, 19 invariants
-of =netboxInfo=). pyflakes: only the framework's f-string and seed-import notices, as in devpi's files.
-Found at the first =cbm_verify=: the tool's =DRIFT_HELPERS= give no =<name> verify: ok|fail= last line,
-so =cbm_verify= failed although every check agreed. Added devpiAdmin.cs's =_problem= / =_verdictLine=
-mechanism (a skill lesson: the tool lags devpi).
+----- Results: ------
+<2026-12-28 Mon> Done with =tools/makeCs.py= (parts: =netboxAdminParts.py=, =quickNetboxParts.py=):
+=netboxAdmin.cs= (=hostInfo=, =servicesInfo=, =apiInfo=, =driftCheck=, =fullUpdate=), =quickNetbox.cs=;
+=tests/verify.sh= (every menu and admin Cmnd, the vhost, 19 invariants of =netboxInfo=). pyflakes: only
+the framework's f-string and seed-import notices, as in devpi's files. Found at the first =cbm_verify=:
+the tool's =DRIFT_HELPERS= give no =<name> verify: ok|fail= last line, so =cbm_verify= failed although
+every check agreed. Added devpiAdmin.cs's =_problem= / =_verdictLine= mechanism (a skill lesson: the tool
+lags devpi).
 ** DONE [#A] <<2.6>> Install, verify read-only, materialize, use it :ai:
 CLOSED: [2026-12-28 Mon 05:45]
 SCHEDULED: <2026-12-28 Mon>
@@ -204,9 +209,11 @@ SCHEDULED: <2026-12-28 Mon>
 :END:
 Install editable, devbin links; readmes, =bash -n=, pyflakes, verify.sh; materialize; units active,
 loopback only, =http://netbox.internal= 200, login and the API end to end; a second materialize is a
-no-op. ----- Results: ------ <2026-12-28 Mon> Done. Installed editable into =dev-bisos3=, scripts linked
-into =/bisos/venv/py3/devbin=. Read-only first: readmes, =bash -n= of every generated script, =nginx -t=
-of the vhost in a scratch config, =verify.sh= (19 PASS), =driftCheck= (all "not installed"). Materialized
+no-op.
+----- Results: ------
+<2026-12-28 Mon> Done. Installed editable into =dev-bisos3=, scripts linked into
+=/bisos/venv/py3/devbin=. Read-only first: readmes, =bash -n= of every generated script, =nginx -t= of
+the vhost in a scratch config, =verify.sh= (19 PASS), =driftCheck= (all "not installed"). Materialized
 from the leaf (=cbm_enable=, =cbm_materialize=: =--materializer=bro_rawBisosPlatform:site/hereWeb=, realm
 site, systemd):
 - First run failed in =netboxVenvSetup=: =pip check= after the build-pins stage refused (=wheel= 0.48
@@ -230,16 +237,17 @@ SCHEDULED: <2026-12-28 Mon>
 :BASE: this
 :FOUND: <2026-12-28 Mon>
 :END:
-The leaf (gate =available=), rawBisosCBMs/README.org, README.org, the panel, AI-DevStatus.org. -----
-Results: ------ <2026-12-28 Mon> Done: the leaf =sys/cbm/site/hereWeb/netbox/= in bxObjects/bro_rawBisos
-(=cbmProc.spcs=, a copy of =cbmProc-netbox.spcs= with an absolute =cbsSpec= and no bootstrap: not on
-PyPI; gate =available=); the catalog (bxGenesis/start =rawBisosCBMs/README.org=: a =site/hereWeb/= table
-and its notes); =README.org= (within 105 columns); the panel's Overview and Entry points;
-AI-DevStatus.org. Also: =bisos-pip/netbox= added to bisos/bsip4's =bin/bxRepos-gitist.pcs= (the clone
-list), as for bisos.av. Not done: a release (=pypiProc.sh=, the user's), then the leaf's bootstrap and a
-basename =cbsSpec=; the walk (=site/= is not walked: bisos-pip/cmdb 3.2); the CMDB sync (bisos-pip/cmdb
-4.2).
-** TODO [#A] <<2.8>> bisos.cmdb's NetBox user and its API token :aiAndMe:
+The leaf (gate =available=), rawBisosCBMs/README.org, README.org, the panel, AI-DevStatus.org.
+----- Results: ------
+<2026-12-28 Mon> Done: the leaf =sys/cbm/site/hereWeb/netbox/= in bxObjects/bro_rawBisos (=cbmProc.spcs=,
+a copy of =cbmProc-netbox.spcs= with an absolute =cbsSpec= and no bootstrap: not on PyPI; gate
+=available=); the catalog (bxGenesis/start =rawBisosCBMs/README.org=: a =site/hereWeb/= table and its
+notes); =README.org= (within 105 columns); the panel's Overview and Entry points; AI-DevStatus.org. Also:
+=bisos-pip/netbox= added to bisos/bsip4's =bin/bxRepos-gitist.pcs= (the clone list), as for bisos.av. Not
+done: a release (=pypiProc.sh=, the user's), then the leaf's bootstrap and a basename =cbsSpec=; the walk
+(=site/= is not walked: bisos-pip/cmdb 3.2); the CMDB sync (bisos-pip/cmdb 4.2).
+** DONE [#A] <<2.8>> bisos.cmdb's NetBox user and its API token :aiAndMe:
+CLOSED: [2026-12-28 Mon 07:02]
 SCHEDULED: <2026-12-28 Mon>
 :PROPERTIES:
 :ORIGIN: Mohsen (bisos-pip/cmdb 4.2)
@@ -250,13 +258,14 @@ SCHEDULED: <2026-12-28 Mon>
 :END:
 The sync writes as its own user, =cmdb=; its token is NetBox-instance (platform) specific, kept with
 NetBox's other secrets (Mohsen agreed: =/etc/netbox=, not =/bisos/var/cbm=, which is world-readable).
------ Results: ------ <2026-12-28 Mon> Done: =netboxInfo.cmdbUser= (=cmdb=), =cmdbTokenFile=
-(=/etc/netbox/cmdb-api-token=, root:netbox 640, as pynetbox takes it: =nbt_<key>.<token>=),
-=cmdbTokenScript()= (in NetBox's shell: the user, a superuser for now --- rawBisos --- and a v2 write
-token; once: skipped while the file holds one), run by =netboxAppSetup= after the admin. =verify.sh=: a
-case for it (all PASS). Tested: the sbom made the token; =/api/status/= 200 with it; one token for
-=cmdb=; a second sbom run left the file unchanged; bisos.cmdb's =netboxSync= wrote with it. Not done: a
-least-privilege =cmdb= (an ObjectPermission on the objects the sync writes) instead of a superuser.
+----- Results: ------
+<2026-12-28 Mon> Done: =netboxInfo.cmdbUser= (=cmdb=), =cmdbTokenFile= (=/etc/netbox/cmdb-api-token=,
+root:netbox 640, as pynetbox takes it: =nbt_<key>.<token>=), =cmdbTokenScript()= (in NetBox's shell: the
+user, a superuser for now --- rawBisos --- and a v2 write token; once: skipped while the file holds one),
+run by =netboxAppSetup= after the admin. =verify.sh=: a case for it (all PASS). Tested: the sbom made the
+token; =/api/status/= 200 with it; one token for =cmdb=; a second sbom run left the file unchanged;
+bisos.cmdb's =netboxSync= wrote with it. Not done: a least-privilege =cmdb= (an ObjectPermission on the
+objects the sync writes) instead of a superuser.
 ** -
 
 
