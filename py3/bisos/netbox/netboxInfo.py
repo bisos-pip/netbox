@@ -203,6 +203,8 @@ class NetboxInfo:
     adminUser: str = "admin"
     adminPassword: str = "netbox"
     adminEmail: str = "admin@netbox.internal"
+    # bisos.cmdb's own user, which its sync writes as (attributable; a superuser for now, rawBisos).
+    cmdbUser: str = "cmdb"
 
     portNu: int = dataclasses.field(default_factory=lambda: _bannaPortNu('netbox'))
 
@@ -223,6 +225,14 @@ class NetboxInfo:
     def pepperFile(self) -> pathlib.Path:
         """API_TOKEN_PEPPERS[1], generated once: v2 API tokens need a pepper."""
         return self.confDir / "api_token_pepper"
+
+    @property
+    def cmdbTokenFile(self) -> pathlib.Path:
+        """The cmdb user's v2 API token, as pynetbox takes it (nbt_<key>.<token>). Created once. root:acctName 640.
+
+        Read by bisos.cmdb (with sudo); NetBox-instance specific, so on the platform that runs NetBox.
+        """
+        return self.confDir / "cmdb-api-token"
 
     @property
     def confLink(self) -> pathlib.Path:
@@ -421,6 +431,38 @@ if ! {info.netboxCmnd} shell -c "{probe}" ; then
     sudo -u {info.acctName} env NETBOX_ROOT={info.dataDir} DJANGO_SUPERUSER_PASSWORD={info.adminPassword} \\
         {info.venvBin('netbox')} createsuperuser --no-input --username {info.adminUser} --email {info.adminEmail}
 fi
+"""
+
+
+_CMDB_TOKEN_SCRIPT = """\
+from users.models import Token, User
+u, _ = User.objects.get_or_create(username="@USER@")
+u.is_superuser = True
+u.is_active = True
+u.save()
+t = Token(user=u, description="bisos.cmdb sync (netbox-sbom.pcs)", write_enabled=True)
+t.full_clean()
+t.save()
+print("nbt_" + t.key + "." + t.token)
+"""
+
+
+def cmdbTokenScript(info: NetboxInfo = netboxInfo) -> str:
+    """Bash: the cmdb user and its v2 API token, created once; the token written to cmdbTokenFile. Idempotent.
+
+    Skipped while the file holds a token. A new run (the file removed) makes a new token; older ones stay
+    in NetBox until deleted there.
+    """
+    py = _CMDB_TOKEN_SCRIPT.replace("@USER@", info.cmdbUser)
+    return f"""
+set -e
+if ! sudo test -s {info.cmdbTokenFile} ; then
+    tok=$({info.netboxCmnd} shell -c '{py}' | tail -1)
+    case "$tok" in nbt_*.*) ;; *) echo "netbox: no cmdb token made: $tok" >&2 ; exit 1 ;; esac
+    echo "$tok" | sudo tee {info.cmdbTokenFile} >/dev/null
+fi
+sudo chown root:{info.acctName} {info.cmdbTokenFile}
+sudo chmod 640 {info.cmdbTokenFile}
 """
 
 

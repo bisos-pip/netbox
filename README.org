@@ -57,6 +57,10 @@ curl -s -X POST http://netbox.internal/api/users/tokens/provision/ \
 # then: Authorization: Bearer nbt_<key>.<token>
 #+end_src
 
+For bisos.cmdb (the CMDB's sync into NetBox), the sbom also makes a user =cmdb= and its v2 API token,
+once, in =/etc/netbox/cmdb-api-token= (root:netbox 640; as pynetbox takes it, =nbt_<key>.<token>=).
+bisos.cmdb reads it with sudo.
+
 * Why PyPI, and Why an Isolated venv
 
 NetBox 4.7 is published on PyPI as a wheel and runs in NetBox's "wheel mode": the code is in the venv,

@@ -23,7 +23,7 @@ from bisos.sbom import pkgsSeed  # pkgsSeed.plantWithWhich("seedSbom.cs")
 from bisos.banna import sysAccts
 from bisos.netbox.netboxInfo import (
     netboxInfo, venvSetupScript, dbSetupScript, secretsScript, configFileContent, instanceRootScript,
-    upgradeScript, superuserScript, envFileContent, rqEnvFileContent,
+    upgradeScript, superuserScript, cmdbTokenScript, envFileContent, rqEnvFileContent,
 )
 
 ap = pkgsSeed.aptPkg
@@ -105,11 +105,12 @@ sudo chmod 640 {i.envFile} {i.rqEnvFile}
 
 
 def netboxAppSetup():
-    """netbox upgrade (once per version: migrations, static files) and the admin user (if absent). Not an apt package.
+    """netbox upgrade (once per version: migrations, static files), the admin user (if absent), and bisos.cmdb's
+    user with its API token (once, in /etc/netbox/cmdb-api-token). Not an apt package.
 
     Needs the database and Redis, not NetBox's own units: so it runs here, before the units start.
     """
-    return _bash(upgradeScript() + superuserScript())
+    return _bash(upgradeScript() + superuserScript() + cmdbTokenScript())
 
 
 aptPkgsList = [
@@ -166,7 +167,8 @@ class readme(cs.Cmnd):
   6) netboxConfSetup: {i.secretKeyFile} and {i.pepperFile} (once);
      {i.configFile}, {i.envFile}, {i.rqEnvFile} (only when absent).
   7) netboxAppSetup: netbox upgrade (once per version: migrations, static files; about 5 minutes the
-     first time); the {i.adminUser} superuser (if absent).
+     first time); the {i.adminUser} superuser (if absent); bisos.cmdb's {i.cmdbUser} user and its API token,
+     once, in {i.cmdbTokenFile} (root:{i.acctName} 640).
 ** Listener (loopback; port from bisos.banna):
      netbox  {i.localUrl}   (nginx: {i.baseUrl}, /static/ from {i.staticDir})
 ** What this does NOT do:

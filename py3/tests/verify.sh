@@ -46,7 +46,8 @@ import ast, re, subprocess, sys
 from bisos.banna import sysAccts
 from bisos.netbox.netboxInfo import (
     netboxInfo as i, envFileContent, rqEnvFileContent, configFileContent, reqsContent, buildReqsContent,
-    venvSetupScript, dbSetupScript, secretsScript, instanceRootScript, upgradeScript, superuserScript, kvDrift,
+    venvSetupScript, dbSetupScript, secretsScript, instanceRootScript, upgradeScript, superuserScript,
+    cmdbTokenScript, kvDrift,
 )
 
 reqs = reqsContent().splitlines()
@@ -71,7 +72,9 @@ cases = [
     ('rawBisos login admin / netbox',     (i.adminUser, i.adminPassword) == ('admin', 'netbox')),
     ('scripts parse',                     all(subprocess.run(['bash', '-n'], input=s, text=True).returncode == 0
                                               for s in (venvSetupScript(), dbSetupScript(), secretsScript(),
-                                                        instanceRootScript(), upgradeScript(), superuserScript()))),
+                                                        instanceRootScript(), upgradeScript(), superuserScript(),
+                                                        cmdbTokenScript()))),
+    ('cmdb token: root:netbox 640, once', 'chmod 640 ' + str(i.cmdbTokenFile) in cmdbTokenScript() and 'test -s' in cmdbTokenScript()),
     ('drift: extra key reported',         kvDrift(envFileContent() + 'X=1\n', envFileContent())['extra'] == ['X']),
 ]
 

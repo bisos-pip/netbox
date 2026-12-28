@@ -26,9 +26,11 @@ Note to a fresh Claude: this file is intentionally sparse at project start.
 Fill in the sections below when asked to update, following the structure provided.
 
 * Current State
-  <2026-12-28 Mon> bisos.netbox 0.1 is built and materialized on one host (Generic-Public, Debian 13 docker)
-  from its leaf =sys/cbm/site/hereWeb/netbox/=: NetBox 4.7.8 at =http://netbox.internal=, both units active,
-  =cbm_verify= ok. AI-WorkPlan.org Stage 2 (2.1--2.7) has Results; not released. It is
+  <2026-12-28 Mon> (2.8) The sbom also makes bisos.cmdb's NetBox user =cmdb= and its API token
+  (=/etc/netbox/cmdb-api-token=); bisos.cmdb's =netboxSync= wrote this host's box and platform with it.
+  <2026-12-28 Mon> bisos.netbox 0.1 is built and materialized on one host (Generic-Public, Debian 13
+  docker) from its leaf =sys/cbm/site/hereWeb/netbox/=: NetBox 4.7.8 at =http://netbox.internal=, both
+  units active, =cbm_verify= ok. AI-WorkPlan.org Stage 2 (2.1--2.7) has Results; not released. It is
   Stage 4 of bisos-pip/cmdb's AI-WorkPlan.org (the central CMDB plan); the CMDB sync is cmdb's 4.2.
 
 * Architecture
@@ -37,18 +39,21 @@ Fill in the sections below when asked to update, following the structure provide
     psycopg-c compiled), instance root =/var/lib/netbox= (=NETBOX_ROOT=; =conf= -> =/etc/netbox=).
   - =netbox-sbom.pcs= (Redis, account, database, venv, config, =netbox upgrade=, admin),
     =netboxUsage-sbom.pcs= (nothing), =netboxCbs-sbom.pcs=; units =netbox= (gunicorn) and =netbox-rq=;
-    =netbox-assemble.cs= (dns, vhost; takes =--materializer=); =netbox-cbs.pcs= (=materializers={"site": ...}=);
-    =cbmProc-netbox.spcs=; =netboxAdmin.cs= (=driftCheck= ends with =netbox verify: ok|fail=), =quickNetbox.cs=.
-  - banna: port 24020, =netbox.internal= 127.0.22.124, uid/gid 530. PostgreSQL: bisos.postgres's server (role
-    and database =netbox=, peer auth). Redis: Debian's, 127.0.0.1:6379.
+    =netbox-assemble.cs= (dns, vhost; takes =--materializer=); =netbox-cbs.pcs= (=materializers={"site":
+    ...}=); =cbmProc-netbox.spcs=; =netboxAdmin.cs= (=driftCheck= ends with =netbox verify: ok|fail=),
+    =quickNetbox.cs=.
+  - banna: port 24020, =netbox.internal= 127.0.22.124, uid/gid 530. PostgreSQL: bisos.postgres's server
+    (role and database =netbox=, peer auth). Redis: Debian's, 127.0.0.1:6379.
 
 * What Works
   - Materialized and verified on the dev host (AI-WorkPlan.org 2.6): web UI with static files, login, the
-    API (token, create/read/delete), the rq worker, =driftCheck=, =cbm_verify=; a second materialize: 26 s.
+    API (token, create/read/delete), the rq worker, =driftCheck=, =cbm_verify=; a second materialize: 26
+    s.
   - =tests/verify.sh=: 19 PASS.
 
 * What Is Untested
-  - A fresh host (only this dev host); a sited platform; the installed (non-editable) copy and PyPI release.
+  - A fresh host (only this dev host); a sited platform; the installed (non-editable) copy and PyPI
+    release.
   - A NetBox version bump (=upgradeScript= reruns =netbox upgrade= when the marker differs).
 
 * Key Design Decisions
@@ -57,9 +62,11 @@ Fill in the sections below when asked to update, following the structure provide
   - An isolated venv: NetBox's Django, gunicorn, PyYAML pins differ from =asc='s (the documented reason).
   - =psycopg[c]= as pinned, compiled from its hashed sdist with =--no-build-isolation=, rather than
     substituting =psycopg-binary= (which would leave NetBox's own requirement unmet in =pip check=).
-  - The upgrade and the admin are in the sbom, not a oneshot: they need the database and Redis, not NetBox's units.
+  - The upgrade and the admin are in the sbom, not a oneshot: they need the database and Redis, not
+    NetBox's units.
   - The leaf is in the =site= realm (Mohsen): one NetBox per site.
-  - Secrets in their own files, read by =configuration.py=: the config stays reproducible and drift-checkable.
+  - Secrets in their own files, read by =configuration.py=: the config stays reproducible and
+    drift-checkable.
 
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)
