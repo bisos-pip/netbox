@@ -1,0 +1,40 @@
+#!/usr/bin/env python
+
+""" #+begin_org
+* Panel::  [[file:./py3/panels/bisos.netbox/_nodeBase_/fullUsagePanel-en.org]]
+* Overview and Relevant Pointers
+netbox-cbs.pcs
+cbs: Capability Bundle Specification  -- Based on a cba-sysd.cs seed
+ws: An Web Service  --- /Service Component/ --- NetBox as netbox.internal
+The bundle: netboxCbs-sbom.pcs, which runs netbox-sbom.pcs (Redis, account, database, NetBox in its
+isolated venv, config, upgrade, admin) and netboxUsage-sbom.pcs (nothing installed: pynetbox, named); the
+netbox and netbox-rq units; and netbox-assemble.cs (netbox.internal dns + nginx vhost).
+cba_seed takes one sbom, hence netboxCbs-sbom.pcs rather than both names here.
+Materializers: site only --- one NetBox per site, the CMDB's projection (bisos-pip/cmdb AI-WorkPlan.org).
+The CBM leaf: sys/cbm/site/hereWeb/netbox/ (bro_rawBisos; on Generic-Public, the dummy site's NetBox).
+Needs bisos.postgres's server (postgres-cbs.pcs) materialized first.
+#+end_org """
+
+from bisos.capability import cba_sysd_seed
+from bisos.capability import cba_seed
+
+cba_seed.setup(
+    seedType="systemd",  # Extend using cba_sysd_seed.setup
+    loader=None,
+    sbom="netboxCbs-sbom.pcs",
+    assemble="netbox-assemble.cs",
+    materialize=None,
+    materializers={"site": "systemd"},
+)
+
+# The web service first, then its queue worker.
+sysdUnitsListNetbox = [
+    cba_sysd_seed.sysdUnit("netbox",     "netbox-sysd.pcs"),
+    cba_sysd_seed.sysdUnit("netbox-rq",  "netbox-rq-sysd.pcs"),
+]
+
+cba_sysd_seed.setup(
+    sysdUnitsList=sysdUnitsListNetbox,
+)
+
+cba_sysd_seed.plantWithWhich("cba-sysd.cs")

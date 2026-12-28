@@ -1,0 +1,209 @@
+#!/usr/bin/env python
+
+""" #+begin_org
+* Panel::  [[file:./py3/panels/bisos.netbox/_nodeBase_/fullUsagePanel-en.org]]
+* Overview and Relevant Pointers
+netbox-sbom.pcs: software bill of materials of the NetBox hereWeb capability --- NetBox (DCIM/IPAM),
+minimal: 2 gunicorn workers, one rq worker, no plugins, no outbound calls.
+Debian does not package it. It is installed from PyPI, as a wheel, into an isolated venv of its own
+(/bisos/venv/py3/isolated/netbox, its whole resolved set hash-pinned), because NetBox pins Django,
+gunicorn and PyYAML other than asc has (reason in netboxInfo.venv). NetBox runs in its wheel mode: an
+instance root (/var/lib/netbox, NETBOX_ROOT) holds conf/ (-> /etc/netbox), media/, scripts/, static/.
+Its database is bisos.postgres's server (role and database netbox, peer auth); its Redis is Debian's.
+Login: admin / netbox (the rawBisos convention; insecure by design).
+This is the server only. The usage side (pynetbox, named) is netboxUsage-sbom.pcs, which this sbom does
+not pull in; netboxCbs-sbom.pcs, the sbom of netbox-cbs.pcs, runs both.
+#+end_org """
+
+from bisos import b
+from bisos.b import cs
+from bisos.b import b_io
+
+from bisos.sbom import pkgsSeed  # pkgsSeed.plantWithWhich("seedSbom.cs")
+from bisos.banna import sysAccts
+from bisos.netbox.netboxInfo import (
+    netboxInfo, venvSetupScript, dbSetupScript, secretsScript, configFileContent, instanceRootScript,
+    upgradeScript, superuserScript, envFileContent, rqEnvFileContent,
+)
+
+ap = pkgsSeed.aptPkg
+
+# The facts of the installation --- account, venv, pins, paths, config, env files, port, database,
+# Redis, login --- come from bisos.netbox.netboxInfo, the one source the units, netboxAdmin.cs, dns and
+# vhost read too.
+#
+# Each func-bearing pseudo-package below is registered in aptPkgsList, so sbom_csu's
+# aptPkgs_update() calls it instead of apt-get install. Its gate can never be true --- so each
+# runs on *every* sbom_fullUpdate and must stay idempotent. Ordering is load-bearing.
+# The Python packages are not in pipPkgsList: bisos.sbom ignores versions there (AI-Outputs.org).
+
+
+def _bash(script: str) -> b.op.Outcome:
+    outcome = b.subProc.WOpW(invedBy=None, log=1).bash(script)
+    if outcome.isProblematic():
+        b_io.eh.badOutcome(outcome)
+    return outcome
+
+
+def netboxAcctSetup():
+    """The netbox system account, its instance root and /etc/netbox. Not an apt package."""
+    i = netboxInfo
+    return _bash(f"""
+set -e
+{sysAccts.useraddScript(i.acctName)}
+sudo mkdir -p {i.confDir}
+sudo chown root:{i.acctName} {i.confDir}
+sudo chmod 750 {i.confDir}
+{instanceRootScript()}
+""")
+
+
+def netboxRedisSetup():
+    """Debian's redis-server, enabled and started (NetBox's queue and cache). Not an apt package itself."""
+    return _bash("""
+set -e
+sudo systemctl enable --now redis-server
+""")
+
+
+def netboxDbSetup():
+    """The netbox role and database in bisos.postgres's server, if absent. Not an apt package."""
+    return _bash(dbSetupScript())
+
+
+def netboxVenvSetup():
+    """NetBox and its resolved set, hash-pinned, into the isolated venv (psycopg-c compiled). Not an apt package."""
+    return _bash(venvSetupScript())
+
+
+def netboxConfSetup():
+    """The secrets (once), configuration.py and the EnvironmentFiles (only when absent). Not an apt package.
+
+    netboxAdmin.cs -i driftCheck reports how the written files differ from their generators.
+    """
+    i = netboxInfo
+    return _bash(f"""
+set -e
+{secretsScript()}
+if ! sudo test -f {i.configFile} ; then
+    sudo tee {i.configFile} >/dev/null <<'NETBOX_CONF_EOF'
+{configFileContent()}NETBOX_CONF_EOF
+fi
+sudo chown root:{i.acctName} {i.configFile}
+sudo chmod 640 {i.configFile}
+if [ ! -f {i.envFile} ] ; then
+    sudo tee {i.envFile} >/dev/null <<'NETBOX_ENV_EOF'
+{envFileContent()}NETBOX_ENV_EOF
+fi
+if [ ! -f {i.rqEnvFile} ] ; then
+    sudo tee {i.rqEnvFile} >/dev/null <<'NETBOX_RQENV_EOF'
+{rqEnvFileContent()}NETBOX_RQENV_EOF
+fi
+sudo chown root:{i.acctName} {i.envFile} {i.rqEnvFile}
+sudo chmod 640 {i.envFile} {i.rqEnvFile}
+""")
+
+
+def netboxAppSetup():
+    """netbox upgrade (once per version: migrations, static files) and the admin user (if absent). Not an apt package.
+
+    Needs the database and Redis, not NetBox's own units: so it runs here, before the units start.
+    """
+    return _bash(upgradeScript() + superuserScript())
+
+
+aptPkgsList = [
+    ap("redis-server"),
+    ap("gcc"),
+    ap("libpq-dev"),
+    ap("python3.13-dev"),
+    ap("netboxAcctSetup", func=netboxAcctSetup),
+    ap("netboxRedisSetup", func=netboxRedisSetup),
+    ap("netboxDbSetup", func=netboxDbSetup),       # needs bisos.postgres's server running
+    ap("netboxVenvSetup", func=netboxVenvSetup),   # after gcc, libpq-dev, python3.13-dev: psycopg-c
+    ap("netboxConfSetup", func=netboxConfSetup),   # after the venv: its python generates the secrets
+    ap("netboxAppSetup", func=netboxAppSetup),     # last: needs the database, Redis, venv and config
+]
+
+pkgsSeed.setup(
+    aptPkgsList=aptPkgsList,
+)
+
+
+####+BEGIN: b:py3:cs:cmnd/classHead :cmndName "readme" :extent "verify" :comment "Describe" :parsMand "" :parsOpt "" :argsMin 0 :argsMax 0 :pyInv ""
+""" #+begin_org
+*  _[[elisp:(blee:menu-sel:outline:popupMenu)][±]]_ _[[elisp:(blee:menu-sel:navigation:popupMenu)][Ξ]]_ [[elisp:(outline-show-branches+toggle)][|=]] [[elisp:(bx:orgm:indirectBufOther)][|>]] *[[elisp:(blee:ppmm:org-mode-toggle)][|N]]*  CmndSvc-   [[elisp:(outline-show-subtree+toggle)][||]] <<readme>>  *Describe*  =verify= ro=cli   [[elisp:(org-cycle)][| ]]
+#+end_org """
+class readme(cs.Cmnd):
+    cmndParamsMandatory = [ ]
+    cmndParamsOptional = [ ]
+    cmndArgsLen = {'Min': 0, 'Max': 0,}
+
+    @cs.track(fnLoc=True, fnEntry=True, fnExit=True)
+    def cmnd(self,
+             rtInv: cs.RtInvoker,
+             cmndOutcome: b.op.Outcome,
+    ) -> b.op.Outcome:
+        """Describe"""
+        failed = b_io.eh.badOutcome
+        callParamsDict = {}
+        if self.invocationValidate(rtInv, cmndOutcome, callParamsDict, None).isProblematic():
+            return failed(cmndOutcome)
+####+END:
+        i = netboxInfo
+        descriptionStr = f"""\
+** Scope: NetBox {i.netboxVersion} (DCIM/IPAM), minimal ({i.workers} gunicorn workers x {i.threads} threads, one
+   rq worker), browsed as {i.baseUrl}.  Login: {i.adminUser} / {i.adminPassword}  (rawBisos; insecure)
+** What this installs:
+  1) apt: {", ".join(i.aptPkgs)}  (Redis for NetBox; the rest to build psycopg-c)
+  2) netboxAcctSetup: the {i.acctName} system account, with uid/gid
+     {sysAccts.sysAcctOf(i.acctName).uid} from bisos.banna.sysAccts; {i.confDir}; the instance root {i.dataDir}
+     (media/, scripts/, reports/, static/; conf -> {i.confDir}).
+  3) netboxRedisSetup: redis-server enabled and started ({i.redisHost}:{i.redisPort}).
+  4) netboxDbSetup: role and database {i.dbName} in bisos.postgres's server (peer auth), if absent.
+  5) netboxVenvSetup: {len(i.reqs)} packages, each hash-pinned, into the isolated venv
+     {i.venv} ({i.reqsArch} only; psycopg-c compiled). Isolated: NetBox's Django pin differs from asc's.
+  6) netboxConfSetup: {i.secretKeyFile} and {i.pepperFile} (once);
+     {i.configFile}, {i.envFile}, {i.rqEnvFile} (only when absent).
+  7) netboxAppSetup: netbox upgrade (once per version: migrations, static files; about 5 minutes the
+     first time); the {i.adminUser} superuser (if absent).
+** Listener (loopback; port from bisos.banna):
+     netbox  {i.localUrl}   (nginx: {i.baseUrl}, /static/ from {i.staticDir})
+** What this does NOT do:
+  - It does not start NetBox: netbox-cbs.pcs declares the netbox and netbox-rq units.
+  - It installs nothing for clients: pynetbox {i.pynetboxVersion} goes in each consumer's venv
+    (netboxUsage-sbom.pcs).
+  - It does not install PostgreSQL: that is bisos.postgres (postgres-cbs.pcs).
+       netbox-sbom.pcs -i sbom_fullUpdate\
+"""
+        print(descriptionStr)
+
+        return cmndOutcome.set(
+            opError=b.op.OpError.Success,
+            opResults=None,
+        )
+
+
+def examples_csu() -> b.op.Outcome:
+    """Common Usage Examples for this Command-Service Unit"""
+
+    cmnd = cs.examples.cmndEnter
+    literal = cs.examples.execInsert
+    i = netboxInfo
+
+    cmndOutcome = b.op.Outcome()
+
+    cs.examples.menuChapter('*NetBox -- sbom Examples*')
+    cmnd('readme', comment=" # An overview short description")
+
+    cs.examples.menuChapter('*Installation*')
+    literal("netbox-sbom.pcs -i sbom_fullUpdate")
+
+    cs.examples.menuChapter('*Verify Installation*')
+    literal(f"{i.netboxCmnd} version")
+    literal(f"{i.venvBin('pip')} check")
+    literal(f"{i.netboxCmnd} check")
+    literal(f"sudo ls -la {i.dataDir} {i.confDir}")
+
+    cs.examples.menuChapter('*End-Of NetBox -- sbom Examples*')
+    return cmndOutcome

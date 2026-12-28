@@ -1,0 +1,54 @@
+#!/usr/bin/env python
+
+####+BEGIN: b:prog:file/particulars :authors ("./inserts/authors-mb.org")
+""" #+begin_org
+* *[[elisp:(org-cycle)][| Particulars |]]* :: This File, Authors, version
+** This File: /bisos/git/auth/bxRepos/bisos-pip/netbox/py3/bin/netbox-sysd.pcs
+** File True Name: /bisos/git/auth/bxRepos/bisos-pip/netbox/py3/bin/netbox-sysd.pcs
+** Authors: Mohsen BANAN, http://mohsen.banan.1.byname.net/contact
+#+end_org """
+####+END:
+
+""" #+begin_org
+* Panel::  [[file:./py3/panels/bisos.netbox/_nodeBase_/fullUsagePanel-en.org]]
+* Overview and Relevant Pointers
+The netbox.service unit: NetBox's WSGI application (netbox.wsgi) under gunicorn, both from the isolated
+venv; NETBOX_ROOT and gunicorn's flags (ARGS, expanded as separate words: $ARGS) from /etc/default/netbox.
+gunicorn listens on loopback; nginx is the reverse proxy in front of it and serves /static/.
+#+end_org """
+
+from bisos.debian import systemd_seedInfo
+from bisos.debian import systemd_seed as systemd_seed  # noqa
+
+from bisos.netbox.netboxInfo import netboxInfo, sysdServiceLines
+
+def sysdUnitFileFunc() -> str | None:
+    """Produce the unit file as a string."""
+
+    if not ( execPath := netboxInfo.venvBin("gunicorn") ).exists():
+        return None
+
+    templateStr = f"""
+[Unit]
+Description=NetBox (DCIM/IPAM) WSGI service, gunicorn
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+{sysdServiceLines(netboxInfo.envFile)}WorkingDirectory={netboxInfo.dataDir}
+ExecStart={execPath} $ARGS netbox.wsgi
+Restart=on-failure
+RestartSec=30
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+"""
+    return templateStr
+
+systemd_seedInfo.setup(
+    seedType="sysdSysUnit",
+    sysdUnitName="netbox",
+    sysdUnitFileFunc=sysdUnitFileFunc,
+)

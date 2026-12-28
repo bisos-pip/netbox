@@ -1,0 +1,188 @@
+#+title: bisos.netbox: NetBox (DCIM/IPAM) via BISOS Capability Bundles
+#+DATE: <2026-12-28 Mon>
+#+AUTHOR: Mohsen BANAN
+#+OPTIONS: toc:4
+
+#+BEGIN: b:org:pypi:readme/topControls :pkgName "netbox" :comment "basic"
+
+|----------------------+------------------------------------------------------------------|
+| ~Blee Panel Controls~: | [[elisp:(show-all)][Show-All]] : [[elisp:(org-shifttab)][Overview]] : [[elisp:(progn (org-shifttab) (org-content))][Content]] : [[elisp:(delete-other-windows)][(1)]] : [[elisp:(progn (save-buffer) (kill-buffer))][S&Q]] : [[elisp:(save-buffer)][Save]]  : [[elisp:(kill-buffer)][Quit]]  : [[elisp:(bury-buffer)][Bury]] |
+| ~Panel Links~:         | [[file:./py3/panels/bisos.netbox/_nodeBase_/fullUsagePanel-en.org][Repo Blee Panel]] --  [[file:/bisos/git/auth/bxRepos/bisos-pip/netbox/py3/panels/bisos.netbox/_nodeBase_/fullUsagePanel-en.org][Blee Panel]]                                   |
+| ~See Also~:            | [[https://pypi.org/project/bisos.netbox][At PYPI]] : [[https://github.com/bisos-pip/pycs][bisos.PyCS]]                                             |
+|----------------------+------------------------------------------------------------------|
+
+#+END:
+
+* Overview
+
+/bisos.netbox/ is a BISOS package for running [[https://netboxlabs.com/][NetBox]], the DCIM/IPAM source
+of truth, on a BISOS host, as a BISOS Capability Bundle (CBS/CBM) of =systemd=-planted Command
+Services, browsable as =http://netbox.internal=.
+
+In BISOS, NetBox is the CMDB's *read-only projection*: bisos.cmdb feeds it from bisos.siteRegistrars
+(the authority) and bisos.facter (observed facts); changes are made in BISOS, not in NetBox. This
+package only installs and runs NetBox; what goes into it is bisos.cmdb's (=bisos-pip/cmdb=
+AI-WorkPlan.org, Stage 4). One NetBox per site: its CBM leaf is in the =site= realm,
+=sys/cbm/site/hereWeb/netbox/=, and its CBS declares =materializers={"site": "systemd"}=.
+
+In a rawBisosCbm materialization NetBox is *minimal*: 2 gunicorn workers of 3 threads, one rq worker,
+no plugins, no outbound calls.
+
+#+BEGIN: b:org:pypi:readme/pkgDocumentation :pkgName "netbox-cs" :comment "basic"
+
+# PYPI Documentation Comes Here in _description.org
+#+END:
+
+* The BISOS NetBox Model
+
+The cbm-package-authorship pattern (=bisos.devpi= is the closest model: an isolated venv): a pinned
+release, its own account (banna uid 530), its own port on loopback (banna 24020), nginx in front as
+=netbox.internal= (127.0.22.124), one CBS that a CBM leaf points at.
+
+*As of 2026-12-28 it is materialized on one host* (Debian 13, a docker Generic-Public platform, from
+its leaf): both units active, gunicorn on 127.0.0.1:24020 only, =http://netbox.internal= with its static
+files, the API end to end (a token provisioned, a Site created, read back and deleted), the rq worker
+running jobs, =driftCheck= and =cbm_verify= ok. A second materialization takes about 25 seconds and
+reinstalls nothing.
+
+* The Login
+
+=admin / netbox= (the rawBisos convention; =bro_rawBisos= is public and insecure by design), created once
+with =createsuperuser= when absent. For the API, a v2 token: from the web UI
+(=http://netbox.internal/user/api-tokens/=) or the API itself:
+
+#+begin_src bash
+curl -s -X POST http://netbox.internal/api/users/tokens/provision/ \
+     -H 'Content-Type: application/json' -d '{"username": "admin", "password": "netbox"}'
+# then: Authorization: Bearer nbt_<key>.<token>
+#+end_src
+
+* Why PyPI, and Why an Isolated venv
+
+NetBox 4.7 is published on PyPI as a wheel and runs in NetBox's "wheel mode": the code is in the venv,
+and an instance root (=NETBOX_ROOT=, here =/var/lib/netbox=) holds =conf/=, =media/=, =scripts/=,
+=reports/= and =static/=. GitHub's releases carry no checksums; PyPI publishes a digest for every file.
+So NetBox is installed as a Python program, its release being PyPI.
+
+It is not in the shared =asc= venv: NetBox 4.7.8 pins Django 6.1.4, gunicorn 27.0.1 and PyYAML 6.0.5,
+where =asc= has 6.1.3, 26.2.0 and 6.0.3. It has a venv of its own, =/bisos/venv/py3/isolated/netbox=,
+with the whole resolved set (96 files) hash-pinned, every sha256 checked against PyPI's published
+digest. One file is an sdist: =psycopg-c= (NetBox pins =psycopg[c,pool]=), compiled with
+=--no-build-isolation= against its build pins (=setuptools=, =wheel=, =packaging=, installed hashed
+first) and Debian's gcc, libpq-dev and python3.13-dev. The set is amd64 and CPython 3.13 only. Move
+back to =asc= when its versions and NetBox's pins agree.
+
+* What Gets Installed, and Where
+
+| What                                         | Where                                   | Owner       |
+|----------------------------------------------+-----------------------------------------+-------------|
+| NetBox 4.7.8, its 96-file set                | =/bisos/venv/py3/isolated/netbox=       | installer   |
+| The instance root (=NETBOX_ROOT=)            | =/var/lib/netbox= (751)                 | netbox      |
+| Static files (nginx serves =/static/=)       | =/var/lib/netbox/static= (755)          | netbox      |
+| =configuration.py=, =secret_key=, the pepper | =/etc/netbox= (750; files 640)          | root:netbox |
+| =NETBOX_ROOT/conf=                           | a link to =/etc/netbox=                 | root        |
+| EnvironmentFiles                             | =/etc/default/netbox=, =-rq= (640)      | root:netbox |
+| The database and its role                    | PostgreSQL (bisos.postgres): =netbox=   | netbox      |
+| Redis (queue and cache)                      | Debian's =redis-server=, 127.0.0.1:6379 | redis       |
+| nginx vhost                                  | =/etc/nginx/sites-*/netbox.internal=    | root        |
+
+Measured 2026-12-28: NetBox's 5 processes about 709 MB (PSS), Redis 11 MB, the database 27 MB, the
+venv 477 MB, the instance root 68 MB. The first =netbox upgrade= (migrations) takes about 5 minutes.
+
+* The 3 sboms and the 2 Units
+
+- =netbox-sbom.pcs= --- the server: apt (=redis-server=, and gcc, libpq-dev, python3.13-dev for
+  psycopg-c), then =netboxAcctSetup= (account, =/etc/netbox=, the instance root), =netboxRedisSetup=,
+  =netboxDbSetup= (role and database if absent, peer auth), =netboxVenvSetup= (the hashed set),
+  =netboxConfSetup= (the secrets once; =configuration.py= and the EnvironmentFiles only when absent),
+  =netboxAppSetup= (=netbox upgrade= once per version, the admin if absent). It needs the database and
+  Redis, not NetBox's units, so it runs in the sbom, before the units start.
+- =netboxUsage-sbom.pcs= --- the usage side: nothing installed. The client is the API, used from Python
+  with pynetbox 7.9.0, a library, which goes in each consumer's venv (bisos.cmdb's).
+- =netboxCbs-sbom.pcs= --- the bundle of the two, for the CBS.
+- =netbox.service= (=netbox-sysd.pcs=) --- gunicorn running =netbox.wsgi=, =--no-control-socket=
+  (gunicorn 27 otherwise opens one in the home directory).
+- =netbox-rq.service= (=netbox-rq-sysd.pcs=) --- =netbox rqworker high default low=: background jobs
+  and NetBox's own scheduled housekeeping (no timer needed).
+
+Outbound calls are off in =configuration.py=: =CENSUS_REPORTING_ENABLED = False=,
+=ISOLATED_DEPLOYMENT = True=.
+
+* Listeners and Ports
+
+| banna name | Port  | Bound     | Served as                                      |
+|------------+-------+-----------+------------------------------------------------|
+| =netbox=   | 24020 | 127.0.0.1 | =http://netbox.internal= (127.0.22.124), nginx |
+| (Redis)    | 6379  | 127.0.0.1 | Debian's default; not a BISOS-assigned port    |
+
+* Installation
+
+From the leaf, once bisos.postgres's server is materialized:
+
+#+begin_src bash
+cd /bisos/platform/sys/cbm/site/hereWeb/netbox
+./cbmProc.spcs -i cbm_enable
+./cbmProc.spcs -i cbm_materialize   # netbox-cbs.pcs --materializer=bro_rawBisosPlatform:site/hereWeb
+./cbmProc.spcs -i cbm_verify
+#+end_src
+
+Or directly: =netbox-cbs.pcs -i cbs_materialize= (materializer =direct=, realm =collective=: refused,
+since this CBS is materialized from =site= only; pass =--materializer=<bxo>:site/hereWeb=).
+
+* Usage
+
+#+begin_src bash
+netboxAdmin.cs -i fullUpdate     # host, listener, login, paths, units, the API
+netboxAdmin.cs -i driftCheck     # read-only: config, units, pins against netboxInfo; "netbox verify: ok"
+quickNetbox.cs                   # the netbox CLI, curl, systemctl, journalctl
+#+end_src
+
+* Key Files
+
+- =py3/bisos/netbox/netboxInfo.py= --- the single source of facts: the isolated venv and its hashed set
+  (and why it is isolated), the instance root, the configuration and its secrets, the EnvironmentFiles,
+  port, database, Redis, login, the install scripts, and the drift helpers.
+- =py3/bin/netbox-cbs.pcs=, =cbmProc-netbox.spcs= --- the CBS and the CBM pointer.
+- =py3/bin/netbox-sbom.pcs=, =netboxUsage-sbom.pcs=, =netboxCbs-sbom.pcs= --- the three sboms.
+- =py3/bin/netbox-sysd.pcs=, =netbox-rq-sysd.pcs= --- the two units.
+- =py3/bin/netbox-assemble.cs=, =netbox-here-dns.pcs=, =netbox-wvd.pcs= --- assembly: dns and vhost.
+- =py3/bin/netboxAdmin.cs=, =quickNetbox.cs= --- admin CS and cheat sheet.
+- =py3/tests/verify.sh= --- smoke test of every command and of =netboxInfo='s invariants.
+
+* Part of BISOS — ByStar Internet Services Operating System
+
+Layered on top of Debian, *BISOS* (By* Internet Services Operating System) is a unified and
+universal framework for developing both internet services and software-service continuums that use
+internet services. See [[https://github.com/bxGenesis/start][Bootstrapping ByStar, BISOS and Blee]] for
+getting started with BISOS.
+
+*BISOS* is a foundation for *The Libre-Halaal ByStar Digital Ecosystem* which is described as a cure
+for losses of autonomy and privacy in a book titled:
+[[https://github.com/bxplpc/120033][Nature of Polyexistentials]]
+
+/bisos.netbox/ is part of BISOS. It is a standalone package that can be used independently of the
+full BISOS environment.
+
+* Documentation and Blee-Panels
+
+bisos.netbox is part of the ByStar Digital Ecosystem [[http://www.by-star.net]]. Its primary
+documentation is in the form of Blee-Panels, in =./py3/panels=; see
+[[file:./py3/panels/bisos.netbox/_nodeBase_/fullUsagePanel-en.org]] for a starting point. It is best
+developed with [[https://github.com/bx-blee][Blee]], the /By* BISOS Libre-Halaal Emacs Environment/.
+
+* Support
+
+For support, criticism, comments and questions; please contact the author/maintainer\\
+[[http://mohsen.1.banan.byname.net][Mohsen Banan]] at: [[http://mohsen.1.banan.byname.net/contact]]
+
+* Planned Improvements
+
+** TODO The "secure it" layer: real passwords, HTTPS, beyond loopback
+** TODO A release on PyPI; then the leaf's =cbmBootstrap-sbom.pcs= and a basename =cbsSpec=
+** TODO Back into =asc= once its versions and NetBox's pins agree
+** TODO The CMDB sync (bisos.cmdb, AI-WorkPlan.org 4.2)
+
+
+# Local Variables:
+# eval: (setq-local toc-org-max-depth 4)
+# End:

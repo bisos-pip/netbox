@@ -1,0 +1,69 @@
+#!/usr/bin/env python
+
+""" #+begin_org
+* ~[Summary]~ :: A =PlantedCmndService= for netbox.internal NGINX virtual-host (capWebVd) --- fronts NetBox's gunicorn
+#+end_org """
+
+from bisos.b import cs
+import collections
+
+from bisos.csSeed import seedsLib
+
+from bisos.webCap import capWebVd_seed  # noqa: F401  # _atExit_
+
+from bisos.webCap import capWebVd_seedInfo
+from bisos.netbox.netboxInfo import netboxInfo
+
+serverName = netboxInfo.fqdn
+# gunicorn binds netboxInfo.listenIp (loopback) only; nginx proxies to that address.
+proxyIp = netboxInfo.listenIp
+proxyPort = netboxInfo.portNu
+staticDir = netboxInfo.staticDir
+
+def wvdConfigFunc() -> str:
+    """A reverse proxy to NetBox's gunicorn on loopback; /static/ served by nginx (as NetBox's contrib/nginx.conf).
+
+    client_max_body_size: image attachments and imports (nginx's default of 1m would refuse them).
+    """
+    return f"""\
+server {{
+    listen 80;
+    server_name {serverName};
+    client_max_body_size 25m;
+
+    location /static/ {{
+        alias {staticDir}/;
+    }}
+
+    location / {{
+        proxy_pass http://{proxyIp}:{proxyPort};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }}
+}}
+"""
+
+capWebVd_seedInfo.setup(
+    serverName=serverName,
+    proxyPort=proxyPort,
+    wvdConfigFunc=wvdConfigFunc,
+)
+
+from bisos.csSeed import csCmndsList_seedInfo
+csCmnd = csCmndsList_seedInfo.csCmnd
+
+csCmndsList = [
+    csCmnd("configFileStdout", pars={'cls': 'configFile_nginxVd'},),
+    csCmnd("configFileUpdate", pars={'cls': 'configFile_nginxVd', 'runAs': 'root'},),
+    csCmnd("webVd_enable",),
+    csCmnd("webVd_verify",),
+    csCmnd("webVd_resolve",),
+    csCmnd("webVd_fqdnPing",),
+]
+
+csCmndsList_seedInfo.setup(
+    csCmndsList=csCmndsList,
+)
