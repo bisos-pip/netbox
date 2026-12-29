@@ -12,7 +12,7 @@ netbox and netbox-rq units; and netbox-assemble.cs (netbox.internal dns + nginx 
 cba_seed takes one sbom, hence netboxCbs-sbom.pcs rather than both names here.
 Materializers: site only --- one NetBox per site, the CMDB's projection (bisos-pip/cmdb AI-WorkPlan.org).
 The CBM leaf: sys/cbm/site/hereWeb/netbox/ (bro_rawBisos; on Generic-Public, the dummy site's NetBox).
-Needs bisos.postgres's server (postgres-cbs.pcs) materialized first.
+Needs bisos.postgres's server (postgres-cbs.pcs; the CBM leaf collective/sysd/postgres) materialized first.
 #+end_org """
 
 from bisos.capability import cba_sysd_seed

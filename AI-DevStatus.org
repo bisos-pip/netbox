@@ -26,6 +26,8 @@ Note to a fresh Claude: this file is intentionally sparse at project start.
 Fill in the sections below when asked to update, following the structure provided.
 
 * Current State
+  <2026-12-29 Tue> Its server is now the CBM leaf =collective/sysd/postgres= (bisos.postgres), walked before
+  =site/=; the leaf's gate is =enabled= (Mohsen): bro_rawBisosPlatform is the regression tree.
   <2026-12-28 Mon> (2.8) The sbom also makes bisos.cmdb's NetBox user =cmdb= and its API token
   (=/etc/netbox/cmdb-api-token=); bisos.cmdb's =netboxSync= wrote this host's box and platform with it.
   <2026-12-28 Mon> bisos.netbox 0.1 is built and materialized on one host (Generic-Public, Debian 13
